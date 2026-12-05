@@ -6,6 +6,26 @@ import { WhoAmI } from '../server/games/who-am-i.js';
 import { Room } from '../server/rooms.js';
 import { sanitizeSettings } from '../server/games/index.js';
 import { roughlyEqual } from '../server/util.js';
+import { WORD_PAIRS } from '../server/content/word-pairs.js';
+import { BLUFF_PROMPTS } from '../server/content/bluff-prompts.js';
+import { CATEGORIES, CHARACTERS } from '../server/content/characters.js';
+
+test('content: enough pairs, prompts and characters, with no duplicates', () => {
+  assert.ok(WORD_PAIRS.length >= 300);
+  for (const language of ['en', 'pt']) {
+    const pairs = WORD_PAIRS.map((p) => [...p[language]].map((w) => w.toLowerCase()).sort().join('|'));
+    assert.equal(new Set(pairs).size, pairs.length, `duplicate ${language} word pair`);
+    const questions = BLUFF_PROMPTS[language].map((p) => p.question.toLowerCase());
+    assert.ok(questions.length >= 300, `${language} has ${questions.length} prompts`);
+    assert.equal(new Set(questions).size, questions.length, `duplicate ${language} prompt`);
+  }
+  const titles = [];
+  for (const { id } of CATEGORIES) {
+    assert.ok(CHARACTERS[id].length >= 60, `${id} has ${CHARACTERS[id].length} characters`);
+    titles.push(...CHARACTERS[id].map((ch) => (ch.wiki ?? ch.name).toLowerCase()));
+  }
+  assert.equal(new Set(titles).size, titles.length, 'duplicate character');
+});
 
 function roomWith(names, language = 'en') {
   const room = new Room('TEST', language);
@@ -250,7 +270,7 @@ test('Who Am I: guesser rotates and categories filter the characters', () => {
   game.handle(ids[0], 'next', {}, true);
   assert.notEqual(game.guesserId, first);
   assert.ok(game.pool.every((ch) => ch.category === 'anime'));
-  assert.deepEqual(sanitizeSettings('who-am-i', { categories: [] }).categories.length, 9);
+  assert.deepEqual(sanitizeSettings('who-am-i', { categories: [] }).categories.length, CATEGORIES.length);
 });
 
 test('Who Am I: Portuguese rooms show Portuguese names and accept both', () => {
