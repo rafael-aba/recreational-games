@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "game-night",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["ADMIN_USER=admin", "ADMIN_PASSWORD=local-dev-only", "npm", "run", "dev"],
       "port": 3000
     }
   ]

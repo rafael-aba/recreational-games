@@ -13,10 +13,9 @@ const CLUE_PATTERN = /^[\p{L}\p{N}'’-]+$/u;
  */
 export class OddOneOut extends BaseGame {
   static id = 'odd-one-out';
-  static title = 'Odd One Out';
   static minPlayers = 3;
   static settings = {
-    clueRounds: { label: 'Clue rounds per game round', options: [1, 2, 3], default: 2 },
+    clueRounds: { options: [1, 2, 3], default: 2 },
   };
 
   constructor(room, settings) {
@@ -28,14 +27,14 @@ export class OddOneOut extends BaseGame {
   startRound() {
     const connected = this.connectedPlayerIds();
     if (connected.length < OddOneOut.minPlayers) {
-      throw new GameError(`You need at least ${OddOneOut.minPlayers} connected players.`);
+      throw new GameError('minPlayers', { n: OddOneOut.minPlayers });
     }
     this.round += 1;
     this.lastDeltas = {};
     const shift = (this.round - 1) % connected.length;
     this.order = [...connected.slice(shift), ...connected.slice(0, shift)];
 
-    const pair = pickUnused(WORD_PAIRS, this.usedPairs);
+    const pair = pickUnused(WORD_PAIRS, this.usedPairs)[this.language];
     const flip = randomIndex(2);
     this.majorityWord = pair[flip];
     this.oddWord = pair[1 - flip];
@@ -75,18 +74,18 @@ export class OddOneOut extends BaseGame {
         this.requirePhase('reveal');
         return this.startRound();
       default:
-        throw new GameError('Unknown action.');
+        throw new GameError('unknownAction');
     }
   }
 
   giveClue(playerId, rawText) {
     this.requirePhase('clues');
-    if (this.currentTurn !== playerId) throw new GameError('It is not your turn.');
+    if (this.currentTurn !== playerId) throw new GameError('notYourTurn');
     const text = cleanText(rawText, 24);
-    if (!text) throw new GameError('Type a clue first.');
-    if (!CLUE_PATTERN.test(text)) throw new GameError('Clues must be a single word.');
+    if (!text) throw new GameError('emptyText');
+    if (!CLUE_PATTERN.test(text)) throw new GameError('oneWord');
     if (this.revealsWord(text, this.wordFor(playerId))) {
-      throw new GameError('Too close to your secret word. Try something sneakier!');
+      throw new GameError('clueTooClose');
     }
     this.clues.push({ playerId, text, round: this.clueRound });
     this.advanceTurn();
@@ -129,9 +128,10 @@ export class OddOneOut extends BaseGame {
 
   vote(playerId, targetId) {
     this.requirePhase('voting');
-    if (!this.order.includes(playerId)) throw new GameError('You are watching this round.');
-    if (!this.order.includes(targetId)) throw new GameError('Pick a player from this round.');
-    if (targetId === playerId) throw new GameError('You cannot vote for yourself.');
+    if (!this.order.includes(playerId)) throw new GameError('watching');
+    if (!this.order.includes(targetId)) throw new GameError('pickPlayer');
+    if (targetId === playerId) throw new GameError('noSelfVote');
+    if (this.votes.has(playerId)) throw new GameError('alreadyVoted');
     this.votes.set(playerId, targetId);
     this.checkVotingDone();
   }
@@ -164,9 +164,9 @@ export class OddOneOut extends BaseGame {
 
   guess(playerId, rawText) {
     this.requirePhase('guess');
-    if (playerId !== this.oddId) throw new GameError('Only the odd one out can guess.');
+    if (playerId !== this.oddId) throw new GameError('oddOnlyGuess');
     const text = cleanText(rawText, 40);
-    if (!text) throw new GameError('Type your guess first.');
+    if (!text) throw new GameError('emptyText');
     this.result.guess = text;
     this.result.guessCorrect = roughlyEqual(text, this.majorityWord);
     if (this.result.guessCorrect) this.addPoints(this.oddId, 2);
@@ -181,7 +181,7 @@ export class OddOneOut extends BaseGame {
     } else if (this.phase === 'guess') {
       this.phase = 'reveal';
     } else {
-      throw new GameError('Nothing to skip.');
+      throw new GameError('notNow');
     }
   }
 

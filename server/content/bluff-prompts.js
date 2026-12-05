@@ -1,29 +1,31 @@
+// Prompts for Bluff Bank, per language. `category` is a key the client translates:
+// word (what does this word mean?), group (collective nouns) or fact (strange but true).
 // Prompts for Bluff Bank. Everyone invents a believable fake answer, then tries
 // to spot the real one among the fakes.
 //   answer: the real answer shown at the reveal
 //   alt:    other phrasings of the real answer; fakes matching any of them are rejected
 const word = (term, answer, alt = []) => ({
-  category: 'What does this word mean?',
+  category: 'word',
   question: term,
   answer,
   alt,
 });
 
 const group = (animal, answer) => ({
-  category: 'Name that group',
+  category: 'group',
   question: `A group of ${animal} is called a…`,
   answer,
   alt: [],
 });
 
 const fact = (question, answer, alt = []) => ({
-  category: 'Strange but true',
+  category: 'fact',
   question,
   answer,
   alt,
 });
 
-export const BLUFF_PROMPTS = [
+const EN = [
   // Obscure but real English words
   word('Petrichor', 'The pleasant smell of rain falling on dry ground', ['smell of rain', 'smell after rain']),
   word('Defenestration', 'Throwing someone out of a window', ['throwing out of a window']),
@@ -138,3 +140,112 @@ export const BLUFF_PROMPTS = [
   fact('Play-Doh was first sold as a cleaning product for…', 'Wallpaper', ['wallpaper cleaner']),
   fact('The word "robot" comes from a Czech word meaning…', 'Forced labor', ['slave labor', 'drudgery', 'labor']),
 ];
+
+const coletivo = (animals, answer) => ({
+  category: 'group',
+  question: `O coletivo de ${animals} é…`,
+  answer,
+  alt: [],
+});
+
+const PT = [
+  // Palavras pouco conhecidas
+  word('Pachorra', 'Lentidão, falta de pressa', ['lentidão', 'paciência', 'calma', 'preguiça']),
+  word('Ludibriar', 'Enganar alguém', ['enganar']),
+  word('Ósculo', 'Beijo', ['beijo']),
+  word('Lambisgoia', 'Mulher intrometida e afetada', ['intrometida', 'fofoqueira']),
+  word('Escafeder-se', 'Fugir às pressas', ['fugir', 'sair correndo']),
+  word('Tergiversar', 'Usar evasivas para fugir do assunto', ['enrolar', 'desconversar', 'fugir do assunto']),
+  word('Pernóstico', 'Pedante, que se acha muito culto', ['pedante', 'metido', 'pretensioso']),
+  word('Chinfrim', 'Reles, de má qualidade', ['de má qualidade', 'ordinário', 'vagabundo']),
+  word('Abstêmio', 'Que não toma bebidas alcoólicas', ['não bebe', 'não bebe álcool']),
+  word('Alvíssaras', 'Recompensa dada a quem traz uma boa notícia', ['boa notícia', 'recompensa']),
+  word('Plúmbeo', 'De chumbo, ou cinzento como chumbo', ['chumbo', 'cinzento', 'cinza']),
+  word('Mequetrefe', 'Pessoa intrometida e sem importância', ['intrometido', 'joão-ninguém']),
+  word('Bruxulear', 'Tremeluzir, como a chama fraca de uma vela', ['tremeluzir', 'piscar', 'oscilar']),
+  word('Pirilampo', 'Vaga-lume', ['vagalume', 'vaga-lume']),
+  word('Lhaneza', 'Franqueza e amabilidade no trato', ['franqueza', 'simpatia', 'amabilidade', 'sinceridade']),
+  word('Vicissitude', 'Mudança inesperada, geralmente para pior', ['mudança', 'revés', 'dificuldade']),
+  word('Recôndito', 'Escondido, oculto', ['escondido', 'oculto', 'secreto']),
+  word('Rocambolesco', 'Cheio de reviravoltas e complicações', ['complicado', 'confuso']),
+  word('Quiproquó', 'Confusão de uma coisa com outra; mal-entendido', ['mal-entendido', 'confusão']),
+  word('Mafuá', 'Parque de diversões popular, ou uma grande bagunça', ['parque de diversões', 'bagunça']),
+  word('Bafafá', 'Confusão, tumulto', ['confusão', 'tumulto', 'briga']),
+  word('Ojeriza', 'Antipatia, aversão a alguém ou algo', ['antipatia', 'aversão', 'raiva', 'ódio']),
+  word('Azáfama', 'Grande pressa e agitação', ['pressa', 'correria', 'agitação']),
+  word('Fleumático', 'Calmo e impassível', ['calmo', 'tranquilo']),
+  word('Pusilânime', 'Covarde, sem coragem', ['covarde', 'medroso']),
+  word('Perfunctório', 'Feito só por obrigação, de forma superficial', ['superficial']),
+  word('Borborigmo', 'O ronco da barriga causado por gases no intestino', ['ronco da barriga', 'barriga roncando']),
+  word('Defenestrar', 'Jogar alguém pela janela', ['jogar pela janela']),
+  word('Petricor', 'O cheiro da chuva caindo na terra seca', ['cheiro de chuva', 'cheiro de terra molhada']),
+  word('Glabela', 'O espaço entre as sobrancelhas', ['entre as sobrancelhas']),
+  word('Lúnula', 'A meia-lua branca na base da unha', ['meia lua da unha', 'parte branca da unha']),
+  word('Fosfeno', 'As luzes que você vê ao esfregar os olhos fechados', ['luzes ao esfregar os olhos']),
+  word('Pandiculação', 'Espreguiçar-se e bocejar ao mesmo tempo', ['espreguiçar', 'bocejar']),
+  word('Ailurófilo', 'Pessoa que ama gatos', ['ama gatos', 'amante de gatos']),
+  word('Pogonofobia', 'Medo de barbas', ['medo de barba']),
+  word('Nefelibata', 'Pessoa sonhadora, que vive nas nuvens', ['sonhador', 'vive nas nuvens']),
+  word('Cafundó', 'Lugar muito distante e de difícil acesso', ['lugar longe', 'fim do mundo']),
+  word('Xilindró', 'Cadeia, prisão', ['cadeia', 'prisão']),
+  word('Galalau', 'Homem muito alto', ['homem alto', 'grandalhão']),
+  word('Patavina', 'Nada, coisa nenhuma', ['nada']),
+  word('Muxoxo', 'Estalo com a língua para mostrar desdém', ['estalo com a língua', 'desdém']),
+  word('Bilontra', 'Malandro, espertalhão', ['malandro', 'vigarista']),
+  word('Agulheta', 'A pontinha de plástico ou metal do cadarço', ['ponta do cadarço']),
+  word('Zugzwang', 'No xadrez, quando qualquer lance que você fizer piora sua posição', ['ser obrigado a jogar mal']),
+
+  // Coletivos
+  coletivo('borboletas', 'Panapaná'),
+  coletivo('lobos', 'Alcateia'),
+  coletivo('camelos', 'Cáfila'),
+  coletivo('mulas e burros de carga', 'Récua'),
+  coletivo('porcos', 'Vara'),
+  coletivo('cabras', 'Fato'),
+  coletivo('peixes miúdos', 'Boana'),
+  coletivo('gafanhotos', 'Nuvem'),
+  coletivo('cavalos de raça', 'Plantel'),
+  coletivo('bois e búfalos', 'Armento'),
+  coletivo('filhotes nascidos juntos', 'Ninhada'),
+
+  // Estranho, mas verdade
+  fact('Na Grã-Bretanha do século 19, "despertadores humanos" eram pagos para acordar os trabalhadores. Além de bater nas janelas com varas compridas, como alguns faziam isso?', 'Atiravam ervilhas secas nas janelas', ['ervilhas', 'atirando ervilhas', 'zarabatana']),
+  fact('O cocô do vombate sai em formato de…', 'Cubo', ['cubos', 'quadrado', 'dado']),
+  fact('Quantos corações tem um polvo?', 'Três', ['3']),
+  fact('Arqueólogos encontraram algo em tumbas do Egito antigo que ainda era comestível depois de milhares de anos. O que era?', 'Mel'),
+  fact('Qual é o animal nacional oficial da Escócia?', 'O unicórnio', ['unicórnio']),
+  fact('Por que as lontras-marinhas dão as mãos enquanto dormem?', 'Para não se separarem à deriva', ['para não se perderem', 'para ficarem juntas', 'para não se afastarem']),
+  fact('Por causa do potássio, a banana é levemente…', 'Radioativa', ['radioativo']),
+  fact('O que aconteceu com parte das cinzas de Fredric Baur, criador da lata de Pringles?', 'Foram enterradas numa lata de Pringles', ['lata de pringles', 'numa lata de pringles']),
+  fact('Na Suíça, é proibido ter apenas um destes animais de estimação, porque eles se sentem sozinhos.', 'Porquinho-da-índia', ['porquinhos-da-índia']),
+  fact('Os tubarões existem há mais tempo que…', 'As árvores', ['árvores']),
+  fact('O ensino na Universidade de Oxford começou antes da fundação da capital de qual império?', 'O Império Asteca', ['asteca', 'astecas']),
+  fact('Cleópatra viveu mais perto, no tempo, deste evento do que da construção da Grande Pirâmide.', 'A chegada do homem à Lua', ['chegada à lua', 'pouso na lua']),
+  fact('Botanicamente, o morango não é uma baga, mas esta fruta amarela é.', 'A banana', ['banana']),
+  fact('Em 1932, o exército australiano travou uma "guerra" contra este animal, e perdeu.', 'Emus', ['emu']),
+  fact('A primeira webcam do mundo foi instalada na Universidade de Cambridge para vigiar…', 'Uma cafeteira', ['cafeteira', 'bule de café', 'máquina de café']),
+  fact('Antes dos videogames, a Nintendo foi fundada em 1889 para fazer…', 'Cartas de baralho', ['baralho', 'cartas']),
+  fact('A guerra mais curta da história, entre Grã-Bretanha e Zanzibar em 1896, durou cerca de…', '38 minutos', ['40 minutos', 'menos de uma hora']),
+  fact('Em Vênus, um único dia é mais longo que…', 'Um ano em Vênus', ['o ano de vênus', 'um ano']),
+  fact('Em certas condições, água quente pode congelar mais rápido que água fria. Como se chama isso?', 'Efeito Mpemba', ['mpemba']),
+  fact('As preguiças conseguem prender a respiração por mais tempo que este animal marinho.', 'Golfinhos', ['golfinho']),
+  fact('As borboletas sentem o gosto da comida com…', 'Os pés', ['pés', 'patas', 'pernas']),
+  fact('Por causa da dilatação térmica, a Torre Eiffel fica cerca de quanto mais alta no verão?', '15 centímetros', ['15 cm']),
+  fact('Antes da borracha se popularizar, as pessoas apagavam marcas de lápis com…', 'Miolo de pão', ['pão']),
+  fact('Na década de 1830, o ketchup era vendido nos Estados Unidos como…', 'Remédio', ['medicamento', 'um remédio']),
+  fact('Antes de se chamar Google, o buscador tinha este nome.', 'BackRub'),
+  fact('Um dos primeiros "bugs" de computador registrados, encontrado no Harvard Mark II em 1947, era literalmente uma…', 'Mariposa', ['traça']),
+  fact('O amendoim não é uma castanha. Botanicamente, ele é…', 'Uma leguminosa', ['leguminosa', 'feijão', 'grão']),
+  fact('Os cavalos-marinhos machos são diferentes da maioria dos animais porque…', 'Ficam grávidos e dão à luz', ['dão à luz', 'engravidam']),
+  fact('Os coalas têm algo incrivelmente parecido com os humanos. O quê?', 'Impressões digitais', ['digitais']),
+  fact('Debaixo do pelo branco, de que cor é a pele do urso-polar?', 'Preta', ['preto', 'negra']),
+  fact('Ōkunoshima, uma pequena ilha no Japão, é famosa por estar tomada por…', 'Coelhos'),
+  fact('O plástico-bolha foi inventado originalmente para ser vendido como…', 'Papel de parede texturizado', ['papel de parede']),
+  fact('A massinha Play-Doh foi vendida primeiro como um produto para limpar…', 'Papel de parede'),
+  fact('A palavra "robô" vem de uma palavra tcheca que significa…', 'Trabalho forçado', ['trabalho escravo', 'servidão', 'trabalho']),
+  fact('O nome "Brasil" vem de…', 'Uma árvore, o pau-brasil', ['pau-brasil', 'árvore']),
+  fact('Qual cidade foi a primeira capital do Brasil?', 'Salvador'),
+  fact('Santos Dumont é lembrado por ter ajudado a popularizar este acessório.', 'O relógio de pulso', ['relógio de pulso', 'relógio']),
+];
+
+export const BLUFF_PROMPTS = { en: EN, pt: PT };

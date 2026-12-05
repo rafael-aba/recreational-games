@@ -6,24 +6,44 @@ const MAX_ROOMS = 500;
 const HOST_GRACE_MS = 20_000;
 const IDLE_ROOM_MS = 30 * 60_000;
 const DEFAULT_GAME = 'odd-one-out';
+export const LANGUAGES = ['en', 'pt'];
 
 export class RoomManager {
   constructor() {
     this.rooms = new Map();
   }
 
-  create() {
-    if (this.rooms.size >= MAX_ROOMS) throw new GameError('The server is full right now. Try again later.');
+  create(language) {
+    if (this.rooms.size >= MAX_ROOMS) throw new GameError('serverFull');
     let code;
     do code = roomCode();
     while (this.rooms.has(code));
-    const room = new Room(code);
+    const room = new Room(code, language);
     this.rooms.set(code, room);
     return room;
   }
 
   get(code) {
     return this.rooms.get(String(code ?? '').trim().toUpperCase()) ?? null;
+  }
+
+  /** Closes a room for everyone in it (admin action). Returns false if there is no such room. */
+  close(code) {
+    const room = this.get(code);
+    if (!room) return false;
+    room.close();
+    this.rooms.delete(room.code);
+    return true;
+  }
+
+  closeAll() {
+    const count = this.rooms.size;
+    for (const code of [...this.rooms.keys()]) this.close(code);
+    return count;
+  }
+
+  summaries() {
+    return [...this.rooms.values()].map((room) => room.summary()).sort((a, b) => b.lastActivity - a.lastActivity);
   }
 
   /** Forgets rooms where nobody has been connected for a while. */
@@ -39,24 +59,26 @@ export class RoomManager {
 }
 
 export class Room {
-  constructor(code) {
+  constructor(code, language = 'en') {
     this.code = code;
+    this.language = LANGUAGES.includes(language) ? language : 'en';
     this.players = new Map();
     this.hostId = null;
     this.gameId = DEFAULT_GAME;
     this.settings = Object.fromEntries([...GAMES.keys()].map((id) => [id, sanitizeSettings(id)]));
     this.game = null;
     this.lastResults = null;
+    this.createdAt = Date.now();
     this.lastActivity = Date.now();
     this.hostTimer = null;
   }
 
   addPlayer(rawName) {
     const name = cleanText(rawName, 20);
-    if (!name) throw new GameError('Pick a nickname first.');
-    if (this.players.size >= MAX_PLAYERS) throw new GameError('This room is full.');
+    if (!name) throw new GameError('emptyName');
+    if (this.players.size >= MAX_PLAYERS) throw new GameError('roomFull');
     const taken = [...this.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (taken) throw new GameError('Someone in this room already has that name.');
+    if (taken) throw new GameError('nameTaken');
     const player = { id: newId(), token: newId(), name, connected: false, socket: null };
     this.players.set(player.id, player);
     this.hostId ??= player.id;
@@ -123,30 +145,58 @@ export class Room {
     this.clearHostTimer();
   }
 
+  /** Tells everyone the room is gone and detaches their connections (they stay online, back on the home page). */
+  close() {
+    for (const player of this.players.values()) {
+      if (!player.socket) continue;
+      send(player.socket, { type: 'roomClosed' });
+      player.socket.session = null;
+      player.socket = null;
+    }
+    this.players.clear();
+    this.game = null;
+    this.dispose();
+  }
+
+  /** What the admin page shows about this room. */
+  summary() {
+    return {
+      code: this.code,
+      language: this.language,
+      createdAt: this.createdAt,
+      lastActivity: this.lastActivity,
+      gameId: this.gameId,
+      playing: Boolean(this.game),
+      round: this.game?.round ?? null,
+      phase: this.game?.phase ?? null,
+      players: [...this.players.values()].map((p) => ({ name: p.name, connected: p.connected, host: p.id === this.hostId })),
+    };
+  }
+
   handle(player, message) {
     const isHost = player.id === this.hostId;
     const requireHost = () => {
-      if (!isHost) throw new GameError('Only the host can do that.');
+      if (!isHost) throw new GameError('hostOnly');
     };
     this.lastActivity = Date.now();
 
     switch (message.type) {
       case 'selectGame': {
         requireHost();
-        if (this.game) throw new GameError('Finish the current game first.');
-        if (!GAMES.has(message.gameId)) throw new GameError('Unknown game.');
+        if (this.game) throw new GameError('gameRunning');
+        if (!GAMES.has(message.gameId)) throw new GameError('unknownAction');
         this.gameId = message.gameId;
         break;
       }
       case 'settings': {
         requireHost();
-        if (this.game) throw new GameError('Settings can only change in the lobby.');
+        if (this.game) throw new GameError('gameRunning');
         this.settings[this.gameId] = sanitizeSettings(this.gameId, message.settings);
         break;
       }
       case 'start': {
         requireHost();
-        if (this.game) throw new GameError('A game is already running.');
+        if (this.game) throw new GameError('gameRunning');
         const Game = GAMES.get(this.gameId);
         this.game = new Game(this, this.settings[this.gameId]);
         this.lastResults = null;
@@ -154,7 +204,7 @@ export class Room {
       }
       case 'endGame': {
         requireHost();
-        if (!this.game) throw new GameError('No game is running.');
+        if (!this.game) throw new GameError('notNow');
         this.lastResults = {
           gameId: this.gameId,
           rounds: this.game.round,
@@ -166,8 +216,7 @@ export class Room {
       case 'kick': {
         requireHost();
         const target = this.players.get(message.playerId);
-        if (!target) throw new GameError('That player is not here.');
-        if (target.id === player.id) throw new GameError('You cannot kick yourself.');
+        if (!target || target.id === player.id) throw new GameError('notNow');
         const socket = target.socket;
         this.removePlayer(target.id);
         if (socket) {
@@ -183,12 +232,19 @@ export class Room {
         break;
       }
       case 'game': {
-        if (!this.game) throw new GameError('No game is running.');
+        if (!this.game) throw new GameError('notNow');
         this.game.handle(player.id, message.action, message, isHost);
         break;
       }
+      case 'language': {
+        requireHost();
+        if (this.game) throw new GameError('gameRunning');
+        if (!LANGUAGES.includes(message.language)) throw new GameError('unknownAction');
+        this.language = message.language;
+        break;
+      }
       default:
-        throw new GameError('Unknown message.');
+        throw new GameError('unknownAction');
     }
     this.broadcast();
   }
@@ -196,6 +252,7 @@ export class Room {
   viewFor(playerId) {
     return {
       code: this.code,
+      language: this.language,
       you: playerId,
       hostId: this.hostId,
       gameId: this.gameId,

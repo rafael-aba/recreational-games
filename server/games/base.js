@@ -9,6 +9,7 @@ import { GameError } from '../util.js';
 export class BaseGame {
   constructor(room, settings) {
     this.room = room;
+    this.language = room.language;
     this.settings = settings;
     this.scores = new Map();
     this.round = 0;
@@ -40,10 +41,10 @@ export class BaseGame {
   }
 
   requireHost(isHost) {
-    if (!isHost) throw new GameError('Only the host can do that.');
+    if (!isHost) throw new GameError('hostOnly');
   }
 
   requirePhase(...phases) {
-    if (!phases.includes(this.phase)) throw new GameError('That is not possible right now.');
+    if (!phases.includes(this.phase)) throw new GameError('notNow');
   }
 }

@@ -11,6 +11,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY server ./server
 COPY public ./public
+COPY admin ./admin
 
 USER node
 EXPOSE 3000

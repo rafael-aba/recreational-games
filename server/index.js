@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { createAdmin } from './admin.js';
 import { RoomManager, send } from './rooms.js';
 import { GameError } from './util.js';
 
@@ -30,10 +31,11 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy':
-    "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'",
+    "default-src 'self'; connect-src 'self'; img-src 'self' data: https://*.wikimedia.org; style-src 'self'; script-src 'self'; frame-ancestors 'none'",
 };
 
 const rooms = new RoomManager();
+const admin = createAdmin({ rooms, user: process.env.ADMIN_USER, password: process.env.ADMIN_PASSWORD });
 
 const server = createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
@@ -41,6 +43,7 @@ const server = createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     return;
   }
+  if (admin(req, res, pathname, SECURITY_HEADERS)) return;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405).end();
     return;
@@ -63,14 +66,14 @@ wss.on('connection', (socket) => {
     try {
       message = JSON.parse(raw);
     } catch {
-      return send(socket, { type: 'error', message: 'Malformed message.' });
+      return send(socket, { type: 'error', code: 'unknownAction' });
     }
     try {
       handleMessage(socket, message);
     } catch (error) {
-      if (error instanceof GameError) return send(socket, { type: 'error', message: error.message });
+      if (error instanceof GameError) return send(socket, { type: 'error', code: error.code, params: error.params });
       console.error('Unexpected error handling', message?.type, error);
-      send(socket, { type: 'error', message: 'Something went wrong on the server.' });
+      send(socket, { type: 'error', code: 'serverError' });
     }
   });
 
@@ -88,7 +91,7 @@ function handleMessage(socket, message) {
 
   switch (message.type) {
     case 'create': {
-      const room = rooms.create();
+      const room = rooms.create(message.language);
       try {
         return joinRoom(socket, room, room.addPlayer(message.name));
       } catch (error) {
@@ -98,7 +101,7 @@ function handleMessage(socket, message) {
     }
     case 'join': {
       const room = rooms.get(message.code);
-      if (!room) throw new GameError('No room with that code. Check it and try again.');
+      if (!room) throw new GameError('roomNotFound');
       return joinRoom(socket, room, room.addPlayer(message.name));
     }
     case 'resume': {
@@ -108,7 +111,7 @@ function handleMessage(socket, message) {
       return joinRoom(socket, room, player);
     }
     default:
-      throw new GameError('Join a room first.');
+      throw new GameError('unknownAction');
   }
 }
 
@@ -133,6 +136,7 @@ const heartbeat = setInterval(() => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Recreational games listening on port ${PORT}`);
+  console.log(process.env.ADMIN_USER && process.env.ADMIN_PASSWORD ? 'Admin page enabled at /admin' : 'Admin page disabled (set ADMIN_USER and ADMIN_PASSWORD to enable it)');
 });
 
 function shutdown(signal) {

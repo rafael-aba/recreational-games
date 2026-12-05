@@ -14,7 +14,6 @@ const POINTS_PER_FOOLED = 1;
  */
 export class BluffBank extends BaseGame {
   static id = 'bluff-bank';
-  static title = 'Bluff Bank';
   static minPlayers = 3;
   static settings = {};
 
@@ -27,12 +26,12 @@ export class BluffBank extends BaseGame {
   startRound() {
     const connected = this.connectedPlayerIds();
     if (connected.length < BluffBank.minPlayers) {
-      throw new GameError(`You need at least ${BluffBank.minPlayers} connected players.`);
+      throw new GameError('minPlayers', { n: BluffBank.minPlayers });
     }
     this.round += 1;
     this.lastDeltas = {};
     this.participants = connected;
-    this.prompt = pickUnused(BLUFF_PROMPTS, this.usedPrompts);
+    this.prompt = pickUnused(BLUFF_PROMPTS[this.language], this.usedPrompts);
     this.lies = new Map();
     this.options = [];
     this.votes = new Map();
@@ -49,13 +48,13 @@ export class BluffBank extends BaseGame {
         this.requireHost(isHost);
         if (this.phase === 'writing') return this.openVoting();
         if (this.phase === 'voting') return this.reveal();
-        throw new GameError('Nothing to skip.');
+        throw new GameError('notNow');
       case 'next':
         this.requireHost(isHost);
         this.requirePhase('reveal');
         return this.startRound();
       default:
-        throw new GameError('Unknown action.');
+        throw new GameError('unknownAction');
     }
   }
 
@@ -65,11 +64,11 @@ export class BluffBank extends BaseGame {
 
   submitLie(playerId, rawText) {
     this.requirePhase('writing');
-    if (!this.participants.includes(playerId)) throw new GameError('You are watching this round.');
+    if (!this.participants.includes(playerId)) throw new GameError('watching');
     const text = cleanText(rawText, 80);
-    if (!text) throw new GameError('Write a fake answer first.');
+    if (!text) throw new GameError('emptyText');
     if (this.isTruth(text)) {
-      throw new GameError('Whoa, that’s actually (close to) the real answer! Write a different fake.');
+      throw new GameError('lieIsTruth');
     }
     this.lies.set(playerId, text);
     this.checkWritingDone();
@@ -97,10 +96,10 @@ export class BluffBank extends BaseGame {
 
   vote(playerId, optionId) {
     this.requirePhase('voting');
-    if (!this.participants.includes(playerId)) throw new GameError('You are watching this round.');
+    if (!this.participants.includes(playerId)) throw new GameError('watching');
     const option = this.options.find((o) => o.id === optionId);
-    if (!option) throw new GameError('Pick one of the answers.');
-    if (option.authors.includes(playerId)) throw new GameError('You cannot vote for your own fake!');
+    if (!option) throw new GameError('pickAnswer');
+    if (option.authors.includes(playerId)) throw new GameError('ownFake');
     this.votes.set(playerId, optionId);
     this.checkVotingDone();
   }

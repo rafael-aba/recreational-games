@@ -1,6 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
-export class GameError extends Error {}
+/** An expected, player-facing error. `code` is translated by the client (see ERRORS in public/i18n.js). */
+export class GameError extends Error {
+  constructor(code, params = {}) {
+    super(code);
+    this.code = code;
+    this.params = params;
+  }
+}
 
 export function newId() {
   return randomUUID();
